@@ -1,0 +1,29 @@
+name: Install a release binary
+description: Download a tool from a GitHub release, check its SHA-256 and put it on PATH. Linux x64 only.
+inputs:
+  repo:
+    description: Repository that publishes the tool, as owner/name
+    required: true
+  version:
+    description: Release tag, for example v1.2.3
+    required: true
+  asset:
+    description: Name of the .tar.gz asset. {version} becomes the tag without its v.
+    required: true
+  sha256:
+    description: SHA-256 of the asset
+    required: true
+  binary:
+    description: Path of the binary in the archive. {version} works here too.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        REPO: ${{ inputs.repo }}
+        VERSION: ${{ inputs.version }}
+        ASSET: ${{ inputs.asset }}
+        SHA256: ${{ inputs.sha256 }}
+        BINARY: ${{ inputs.binary }}
+      run: '"$GITHUB_ACTION_PATH/install.sh"'

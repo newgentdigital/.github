@@ -1,0 +1,124 @@
+# Checks and build for a Bun site or package. An empty command skips its step.
+name: bun-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: "."
+      bun-version:
+        description: Exact version. Empty reads packageManager in package.json, then .bun-version.
+        type: string
+        default: ""
+      install-command:
+        type: string
+        default: bun install --frozen-lockfile
+      prepare-command:
+        description: Runs before the checks, for example to generate types they need
+        type: string
+        default: ""
+      format-command:
+        type: string
+        default: bun run format:check
+      lint-command:
+        type: string
+        default: bun run lint
+      typecheck-command:
+        type: string
+        default: bun run typecheck
+      test-command:
+        type: string
+        default: bun test
+      build-command:
+        type: string
+        default: bun run build
+      extra-command:
+        description: Runs after the build
+        type: string
+        default: ""
+      coverage-file:
+        description: lcov file from the tests, relative to working-directory. Uploaded as the artifact "coverage".
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 20
+    secrets:
+      git-token:
+        description: Token with read access to private newgentdigital repos
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: bun-ci-${{ github.workflow }}-${{ inputs.working-directory }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR's own commit, not the merge commit, so coverage belongs to a commit that exists.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/setup-bun
+        with:
+          bun-version: ${{ inputs.bun-version }}
+          working-directory: ${{ inputs.working-directory }}
+          install-command: ${{ inputs.install-command }}
+          git-token: ${{ secrets.git-token }}
+      # The checks need this step to pass, but not each other, so one run shows every failure.
+      - name: Prepare
+        id: prepare
+        env:
+          CMD: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Format
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.format-command != '' }}
+        env:
+          CMD: ${{ inputs.format-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Lint
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.lint-command != '' }}
+        env:
+          CMD: ${{ inputs.lint-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.typecheck-command != '' }}
+        env:
+          CMD: ${{ inputs.typecheck-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Test
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.test-command != '' }}
+        env:
+          CMD: ${{ inputs.test-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Build
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.build-command != '' }}
+        env:
+          CMD: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Extra
+        if: inputs.extra-command != ''
+        env:
+          CMD: ${{ inputs.extra-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Keep the coverage report
+        if: inputs.coverage-file != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: ${{ inputs.working-directory }}/${{ inputs.coverage-file }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1

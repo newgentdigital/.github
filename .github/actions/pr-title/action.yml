@@ -1,0 +1,14 @@
+name: Check the PR title
+description: Require a Conventional Commits title, since squash merges use it as the commit message.
+inputs:
+  types:
+    description: Space-separated types to allow
+    default: feat fix docs refactor perf test build ci chore revert
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+        TYPES: ${{ inputs.types }}
+      run: '"$GITHUB_ACTION_PATH/check.sh"'

@@ -1,0 +1,53 @@
+# Tests this repo: lints every workflow and action, tests the scripts, and runs the shared
+# workflows on a small fixture.
+name: self-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: self-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/security.yml
+    with:
+      working-directory: tests/fixture
+
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck --severity=warning .github/actions/*/*.sh tests/*.sh
+      - run: tests/run.sh
+
+  bun-ci:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/bun-ci.yml
+    with:
+      working-directory: tests/fixture
+      coverage-file: coverage/lcov.info
+      test-command: bun test src --coverage --coverage-reporter=lcov
+      extra-command: test -f dist/index.js
+
+  browser-tests:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/browser-tests.yml
+    with:
+      working-directory: tests/fixture
+      shards: 2

@@ -1,0 +1,16 @@
+name: Scan for secrets
+description: TruffleHog over the commits of a pull request or push, or the full history on other events.
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/install-tool
+      with:
+        repo: trufflesecurity/trufflehog
+        version: v3.101.0
+        sha256: 6e23e5a51c4be627243c31300c3b00f0aa8582d8de691c6be1d0a0b4e4108b67
+        asset: trufflehog_{version}_linux_amd64.tar.gz
+        binary: trufflehog
+    - shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: '"$GITHUB_ACTION_PATH/scan.sh"'

@@ -1,0 +1,25 @@
+name: self-maintenance
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: self-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    permissions:
+      actions: write
+      issues: write
+      pull-requests: write
+    uses: $/.github/workflows/maintenance.yml
+    with:
+      days-before-stale: 30
+      days-before-close: 7
+      retain-days: 7
+      keep-minimum-runs: 0

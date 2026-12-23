@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/newgentdigital/.github/compare/v1.1.0...v1.2.0) (2026-12-23)
+
+
+### Features
+
+* build previews without credentials ([#49](https://github.com/newgentdigital/.github/issues/49)) ([cfae9e9](https://github.com/newgentdigital/.github/commit/cfae9e9df43c852756c0d5f3066b063ad22cf0af))
+
 ## [1.1.0](https://github.com/newgentdigital/.github/compare/v1.0.0...v1.1.0) (2026-12-23)
 
 

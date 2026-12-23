@@ -39,7 +39,7 @@ Also good to know:
 
 ### Private dependencies
 
-If the project installs private `newgentdigital` packages from git, pass `git-token`: a fine-grained token with read-only access to the contents of those repositories. Only the install step gets it, and it isn't written to disk.
+If the project installs private `newgentdigital` packages from git, pass `git-token`: a fine-grained token with read-only access to the contents of those repositories. The workflows give it to the install step only and don't write it to disk. A malicious dependency could still take it from the runner's memory, so let it read those repositories and nothing else.
 
 Write the dependency with a colon after `github.com`:
 
@@ -187,7 +187,7 @@ Builds the site and deploys it with `cf previews deploy`. The build has no Cloud
 
 Input: `prepare-command`, which runs before the build. Output: `url`.
 
-Secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (required), `git-token` (optional). Limit the API token to one account and to Workers.
+Secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (required), `git-token` (optional). Limit the API token to one account and to Workers. The build decides the Worker's name and bindings, so a malicious dependency can still deploy a preview that reads the account's data. Keep previews and production in separate accounts if that matters.
 
 ```yaml
 name: preview

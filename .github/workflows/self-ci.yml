@@ -53,34 +53,27 @@ jobs:
       test-command: bun run test:e2e --project=chromium
       shards: 2
 
-  # The calls below differ from the ones above only in inputs. Sharing a concurrency group, they
-  # would cancel each other and fail this run. The long command checks that long groups work.
+  # A second call with the same directory. Without the key they would cancel each other.
   bun-ci-again:
     permissions:
       contents: read
     uses: $/.github/workflows/bun-ci.yml
     with:
+      key: again
       working-directory: tests/fixture
       format-command: ""
       lint-command: ""
       typecheck-command: ""
       test-command: bun test src --coverage --coverage-reporter=lcov
       coverage-file: coverage/lcov.info
-      coverage-artifact: coverage-again
-      extra-command: |
-        # Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
-        # labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
-        # laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in
-        # voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat
-        # non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut
-        # perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.
-        test -f dist/index.js
+      extra-command: test -f dist/index.js
 
   browser-tests-per-browser:
     permissions:
       contents: read
     uses: $/.github/workflows/browser-tests.yml
     with:
+      key: per-browser
       working-directory: tests/fixture
       browsers: '["chromium", "firefox"]'
       shards: 2

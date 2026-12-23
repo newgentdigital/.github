@@ -35,9 +35,8 @@ on:
 
 permissions: {}
 
-# The inputs are in the group so that several calls in one workflow don't cancel each other.
 concurrency:
-  group: preview-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
+  group: preview-${{ github.workflow }}-${{ inputs.working-directory }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:

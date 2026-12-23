@@ -4,6 +4,10 @@ name: browser-tests
 on:
   workflow_call:
     inputs:
+      key:
+        description: Short name that tells this call apart, when a workflow calls this one more than once
+        type: string
+        default: ""
       working-directory:
         type: string
         default: "."
@@ -19,7 +23,7 @@ on:
         type: string
         default: ""
       test-command:
-        description: Has to pass extra arguments on to Playwright, which gets --shard
+        description: Has to pass extra arguments on to Playwright, which gets --shard. Keep it short; over about 300 characters, GitHub starts no jobs.
         type: string
         default: bun run test:e2e
       browsers:
@@ -44,9 +48,9 @@ on:
 
 permissions: {}
 
-# The inputs are in the group so that several calls in one workflow don't cancel each other.
+# GitHub starts no jobs, without an error, when the group name gets long. Add nothing more to it.
 concurrency:
-  group: browser-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
+  group: browser-tests-${{ github.workflow }}-${{ inputs.working-directory }}-${{ inputs.key }}-${{ inputs.browsers }}-${{ inputs.test-command }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:

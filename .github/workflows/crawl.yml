@@ -5,6 +5,10 @@ name: crawl
 on:
   workflow_call:
     inputs:
+      key:
+        description: Short name that tells this call apart, when a workflow calls this one more than once
+        type: string
+        default: ""
       working-directory:
         type: string
         default: "."
@@ -39,9 +43,9 @@ on:
 
 permissions: {}
 
-# The inputs are in the group so that several calls in one workflow don't cancel each other.
+# GitHub starts no jobs, without an error, when the group name gets long. So no commands in it.
 concurrency:
-  group: crawl-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
+  group: crawl-${{ github.workflow }}-${{ inputs.working-directory }}-${{ inputs.key }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:

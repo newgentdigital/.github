@@ -5,16 +5,15 @@ name: coverage
 on:
   workflow_call:
     inputs:
-      artifact:
-        description: The coverage-artifact of the bun-ci call to read
+      key:
+        description: The key of the bun-ci call to read the coverage of
         type: string
-        default: coverage
+        default: ""
 
 permissions: {}
 
-# The inputs are in the group so that several calls in one workflow don't cancel each other.
 concurrency:
-  group: coverage-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
+  group: coverage-${{ github.workflow }}-${{ inputs.key }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.artifact }}
+          name: ${{ inputs.key && format('coverage-{0}', inputs.key) || 'coverage' }}
           path: ${{ runner.temp }}/coverage
       - uses: $/.github/actions/install-tool
         with:

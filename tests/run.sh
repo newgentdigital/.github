@@ -126,10 +126,13 @@ check "comment: update" 0 "-X PATCH repos/o/r/issues/comments/11" comment $'11\n
 check "comment: key of a subdirectory" 0 "<!-- newgent-ci:preview-apps/web -->" comment "" preview-apps/web
 check "comment: bad key" 1 "Invalid comment key" comment "" 'a"b'
 
-# workflows: calls that cancel each other must be told apart by their inputs
-for file in "$root"/.github/workflows/*.yml; do
-  grep -q "^  workflow_call:" "$file" && grep -q "cancel-in-progress: true" "$file" || continue
-  check "group: ${file##*/}" 0 "" grep -qE "^  group: .*toJSON\(inputs\)" "$file"
+# workflows: a caller can tell its calls apart, and no command makes the group too long
+group() { sed -n "s/^  group: //p" "$root/.github/workflows/$1.yml"; }
+for name in bun-ci browser-tests crawl coverage; do
+  check "group: $name has the key" 0 "inputs.key" group "$name"
+done
+for name in security pr-title; do
+  check "group: $name has every input" 0 "toJSON(inputs)" group "$name"
 done
 
 exit "$failed"

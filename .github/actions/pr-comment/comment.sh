@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ "$KEY" =~ ^[a-z0-9-]+$ ]] || { echo "::error::Invalid comment key."; exit 1; }
+[[ "$KEY" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Invalid comment key."; exit 1; }
 marker="<!-- newgent-ci:$KEY -->"
 body="$marker"$'\n'"$BODY"
 comments="repos/$GITHUB_REPOSITORY/issues"

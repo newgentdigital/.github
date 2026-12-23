@@ -47,6 +47,16 @@
       "matchPackageNames": ["@playwright/**", "playwright", "playwright-core"]
     },
     {
+      "groupName": "bun",
+      "matchPackageNames": ["bun"]
+    },
+    {
+      "description": "Images that follow an npm version, through customManagers below.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/playwright", "oven/bun"],
+      "enabled": false
+    },
+    {
       "groupName": "github actions",
       "matchManagers": ["github-actions"]
     },
@@ -61,6 +71,35 @@
       "groupName": "newgent",
       "matchPackageNames": ["@newgentdigital/**", "newgentdigital/**", "newgentdigital/.github"],
       "minimumReleaseAge": null
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The Playwright image has to match @playwright/test, so it takes its version from npm.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)([^/]*[.-])?(Docker|Container)file([.-][^/]*)?$/i",
+        "/(^|/)(docker-)?compose[^/]*\\.ya?ml$/",
+        "/(^|/)\\.?devcontainer\\.json$/",
+        "/^\\.github/(workflows|actions)/.+\\.ya?ml$/"
+      ],
+      "matchStrings": ["mcr\\.microsoft\\.com/playwright:v(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "@playwright/test",
+      "datasourceTemplate": "npm",
+      "depTypeTemplate": "devDependencies"
+    },
+    {
+      "description": "The Bun image has to match packageManager, so it takes its version from npm too.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)([^/]*[.-])?(Docker|Container)file([.-][^/]*)?$/i",
+        "/(^|/)(docker-)?compose[^/]*\\.ya?ml$/",
+        "/(^|/)\\.?devcontainer\\.json$/",
+        "/^\\.github/(workflows|actions)/.+\\.ya?ml$/"
+      ],
+      "matchStrings": ["\\boven/bun:(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "bun",
+      "datasourceTemplate": "npm"
     }
   ]
 }

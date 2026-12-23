@@ -50,4 +50,64 @@ jobs:
     uses: $/.github/workflows/browser-tests.yml
     with:
       working-directory: tests/fixture
+      test-command: bun run test:e2e --project=chromium
       shards: 2
+
+  # A second call with the same directory. Without the key they would cancel each other.
+  bun-ci-again:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/bun-ci.yml
+    with:
+      key: again
+      working-directory: tests/fixture
+      format-command: ""
+      lint-command: ""
+      typecheck-command: ""
+      test-command: bun test src --coverage --coverage-reporter=lcov
+      coverage-file: coverage/lcov.info
+      extra-command: test -f dist/index.js
+
+  browser-tests-per-browser:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/browser-tests.yml
+    with:
+      key: per-browser
+      working-directory: tests/fixture
+      browsers: '["chromium", "firefox"]'
+      shards: 2
+
+  # Two jobs with the same browser and shard, like two calls of browser-tests that both fail.
+  traces:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        call: [one, two]
+    steps:
+      - env:
+          CALL: ${{ matrix.call }}
+        run: mkdir test-results && echo "$CALL" > "test-results/$CALL.txt"
+      - uses: $/.github/actions/keep-traces
+        with:
+          name: chromium 1
+          path: test-results
+
+  artifacts:
+    needs: [bun-ci, bun-ci-again, traces]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Every call kept its own artifact
+        run: |
+          find artifacts -type f | sort
+          test -f artifacts/coverage/lcov.info
+          test -f artifacts/coverage-again/lcov.info
+          test "$(find artifacts/playwright* -name one.txt | wc -l)" = 1
+          test "$(find artifacts/playwright* -name two.txt | wc -l)" = 1

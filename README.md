@@ -32,6 +32,7 @@ Also good to know:
 
 - Grant the permissions in the table on the calling job. GitHub refuses to start the run if one is missing.
 - The workflows set their own timeouts, and a new push cancels the pull request's older run.
+- To call `bun-ci`, `coverage`, `crawl` or `browser-tests` more than once in a file, give each call its own short `key`. Without it, calls for the same directory cancel each other.
 - Pin Bun in `package.json` with `"packageManager": "bun@1.5.0"`. A version range is refused. `.bun-version` and the `bun-version` input work too.
 - Commands run in Bash. Set a check to `""` to skip it.
 - Pull requests from forks get no secrets, so `preview` and `coverage` skip them, and an install that needs `git-token` fails.
@@ -57,6 +58,7 @@ Inputs that several workflows share:
 | `working-directory` | `.` | Directory of the Bun project |
 | `bun-version` | | Exact version. Empty reads the project's pin. |
 | `timeout-minutes` | 20 or 30 | Per job. Not in `security`. |
+| `key` | | Tells apart several calls in one file. Not in `security` or `preview`. |
 
 ### bun-ci
 
@@ -113,7 +115,7 @@ jobs:
 
 ### coverage
 
-No inputs or secrets. It signs in to DeepSource with OIDC, in its own job so that the project's code never runs next to that permission. Call it after `bun-ci` with `coverage-file` set, as above.
+Input: `key`, the same as in the `bun-ci` call it belongs to. No secrets. It signs in to DeepSource with OIDC, in its own job so that the project's code never runs next to that permission. Call it after `bun-ci` with `coverage-file` set, as above.
 
 ### crawl
 
@@ -152,10 +154,12 @@ jobs:
 | --- | --- | --- |
 | `install-command` | `bun install --frozen-lockfile` | |
 | `prepare-command` | | Runs before the tests, for example a build |
-| `test-command` | `bun run test:e2e` | Has to pass `--shard` on to Playwright |
-| `browsers` | `chromium` | Space-separated |
-| `shards` | `1` | Parallel jobs, 1 to 6 |
+| `test-command` | `bun run test:e2e` | Has to pass `--shard` on to Playwright. Put a long command in a script: over about 300 characters, GitHub starts no jobs. |
+| `browsers` | `chromium` | Space-separated for one job with all of them, or a JSON array for one job per browser |
+| `shards` | `1` | Jobs to split the tests over, 1 to 6. Per browser, with a JSON array. |
 | `results-path` | `test-results` | Kept for 7 days when the tests fail |
+
+With a JSON array, each job runs the Playwright project named like its browser, so the config needs projects called `chromium`, `firefox` and so on. The example starts six jobs. Every failing job keeps its traces in an artifact of its own.
 
 Secret: `git-token` (optional).
 
@@ -173,8 +177,8 @@ jobs:
       contents: read
     uses: newgentdigital/.github/.github/workflows/browser-tests.yml@<sha> # v1.0.0
     with:
-      browsers: chromium firefox webkit
-      shards: 3
+      browsers: '["chromium", "firefox", "webkit"]'
+      shards: 2
 ```
 
 ### preview
@@ -303,6 +307,7 @@ Astro sites extend `github>newgentdigital/.github:astro` instead. It adds one ru
 - Updates come on Monday mornings, grouped by tool, once a version is three days old. Security fixes don't wait.
 - Patches of dev dependencies merge themselves when the checks pass. Everything else waits for a review.
 - Updates of Newgent packages and of these workflows share one pull request.
+- The images `mcr.microsoft.com/playwright` and `oven/bun` follow `@playwright/test` and `packageManager`, in the same pull request. Write them with a version and without a digest, such as `oven/bun:1.5.0`.
 
 Set `baseBranchPatterns` in the repository if updates should go to another branch than the default one.
 

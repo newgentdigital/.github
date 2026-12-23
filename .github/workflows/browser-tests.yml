@@ -1,0 +1,100 @@
+# Playwright tests, optionally split over several jobs.
+name: browser-tests
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: "."
+      bun-version:
+        description: Exact version. Empty reads packageManager in package.json, then .bun-version.
+        type: string
+        default: ""
+      install-command:
+        type: string
+        default: bun install --frozen-lockfile
+      prepare-command:
+        description: Runs before the tests, for example a build
+        type: string
+        default: ""
+      test-command:
+        description: Has to pass extra arguments on to Playwright, which gets --shard
+        type: string
+        default: bun run test:e2e
+      browsers:
+        description: Space-separated Playwright browsers
+        type: string
+        default: chromium
+      shards:
+        description: Number of parallel jobs, 1 to 6
+        type: number
+        default: 1
+      results-path:
+        description: Playwright's output directory, relative to working-directory. Kept when the tests fail.
+        type: string
+        default: test-results
+      timeout-minutes:
+        type: number
+        default: 30
+    secrets:
+      git-token:
+        description: Token with read access to private newgentdigital repos
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: browser-tests-${{ github.workflow }}-${{ inputs.working-directory }}-${{ inputs.test-command }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON('[[],[1],[1,2],[1,2,3],[1,2,3,4],[1,2,3,4,5],[1,2,3,4,5,6]]')[inputs.shards] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/setup-bun
+        with:
+          bun-version: ${{ inputs.bun-version }}
+          working-directory: ${{ inputs.working-directory }}
+          install-command: ${{ inputs.install-command }}
+          git-token: ${{ secrets.git-token }}
+      - uses: $/.github/actions/setup-playwright
+        with:
+          browsers: ${{ inputs.browsers }}
+          working-directory: ${{ inputs.working-directory }}
+      - name: Prepare
+        if: inputs.prepare-command != ''
+        env:
+          CMD: ${{ inputs.prepare-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - name: Test
+        id: test
+        env:
+          CMD: ${{ inputs.test-command }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ inputs.shards }}
+        run: bash -euo pipefail -c "$CMD --shard=$SHARD/$SHARDS"
+      - name: Keep the traces
+        if: ${{ failure() && steps.test.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ strategy.job-index }}
+          path: ${{ inputs.working-directory }}/${{ inputs.results-path }}
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

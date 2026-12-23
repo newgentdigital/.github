@@ -1,0 +1,16 @@
+name: self-pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: self-pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    permissions: {}
+    uses: $/.github/workflows/pr-title.yml

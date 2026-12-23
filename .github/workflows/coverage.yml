@@ -1,0 +1,42 @@
+# Sends the coverage artifact from bun-ci to DeepSource. Its own workflow, so the job that runs the
+# repo's code and dependencies never holds an OIDC token. Skipped for forks, which can't get one.
+name: coverage
+
+on:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: coverage-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  deepsource:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # DeepSource signs in with OIDC
+    steps:
+      # The CLI reads the commit from git.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: ${{ runner.temp }}/coverage
+      - uses: $/.github/actions/install-tool
+        with:
+          repo: DeepSourceCorp/cli
+          version: v0.10.2
+          sha256: 031efbf3326b26af63bbb962a093f4d532fa1a096aa9fd4b08095f2aa85042a8
+          asset: deepsource_{version}_linux_amd64.tar.gz
+          binary: deepsource
+      - shell: bash
+        run: |
+          files=("$RUNNER_TEMP"/coverage/*)
+          deepsource report --analyzer test-coverage --key javascript --value-file "${files[0]}" --use-oidc

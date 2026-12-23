@@ -1,0 +1,83 @@
+# Builds a site, serves it and opens every page with `web-base crawl`.
+# The repo needs @newgentdigital/web-base, @playwright/test and axe-core.
+name: crawl
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: "."
+      bun-version:
+        description: Exact version. Empty reads packageManager in package.json, then .bun-version.
+        type: string
+        default: ""
+      build-command:
+        type: string
+        default: bun run build
+      server-command:
+        type: string
+        default: bun run preview --host 127.0.0.1 --port 4321
+      url:
+        type: string
+        default: http://localhost:4321
+      config:
+        description: Crawl config file, relative to working-directory
+        type: string
+        default: ""
+      setup:
+        description: Module that prepares the browser context, relative to working-directory
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 30
+    secrets:
+      git-token:
+        description: Token with read access to private newgentdigital repos
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: crawl-${{ github.workflow }}-${{ inputs.working-directory }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  crawl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/setup-bun
+        with:
+          bun-version: ${{ inputs.bun-version }}
+          working-directory: ${{ inputs.working-directory }}
+          git-token: ${{ secrets.git-token }}
+      - name: Build
+        env:
+          CMD: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$CMD"
+      - uses: $/.github/actions/setup-playwright
+        with:
+          working-directory: ${{ inputs.working-directory }}
+      - name: Crawl
+        env:
+          SERVER: ${{ inputs.server-command }}
+          URL: ${{ inputs.url }}
+          CONFIG: ${{ inputs.config }}
+          SETUP: ${{ inputs.setup }}
+        run: |
+          args=(--server "$SERVER" --url "$URL")
+          if [ -n "$CONFIG" ]; then args+=(--config "$CONFIG"); fi
+          if [ -n "$SETUP" ]; then args+=(--setup "$SETUP"); fi
+          bunx --no-install web-base crawl "${args[@]}"

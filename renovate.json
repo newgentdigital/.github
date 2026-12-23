@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>newgentdigital/.github"],
+  "packageRules": [
+    {
+      "description": "Callers get these updates, so they have to make a release.",
+      "matchFileNames": [".github/workflows/**", ".github/actions/**"],
+      "semanticCommitType": "fix"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Release binaries and their checksums, for the install-tool action.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/(workflows|actions)/.+\\.yml$/"],
+      "matchStrings": [
+        "repo: (?<depName>\\S+)\\s+version: (?<currentValue>\\S+)\\s+sha256: (?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "github-release-attachments"
+    }
+  ]
+}

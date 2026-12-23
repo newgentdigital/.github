@@ -1,0 +1,62 @@
+# Closes inactive issues and pull requests, and deletes old workflow runs. Call it on a schedule.
+name: maintenance
+
+on:
+  workflow_call:
+    inputs:
+      days-before-stale:
+        type: number
+        default: 60
+      days-before-close:
+        description: Days from the stale mark until it closes
+        type: number
+        default: 14
+      exempt-labels:
+        type: string
+        default: pinned,security,blocked,help wanted,good first issue,release,wip
+      retain-days:
+        description: Age in days at which workflow runs are deleted
+        type: number
+        default: 30
+      keep-minimum-runs:
+        description: Newest runs to keep per workflow, whatever their age
+        type: number
+        default: 6
+
+permissions: {}
+
+concurrency:
+  group: maintenance-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  stale:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-stale: ${{ inputs.days-before-stale }}
+          days-before-close: ${{ inputs.days-before-close }}
+          exempt-issue-labels: ${{ inputs.exempt-labels }}
+          exempt-pr-labels: ${{ inputs.exempt-labels }}
+          exempt-all-milestones: true
+          exempt-draft-pr: true
+          stale-issue-message: This issue has had no activity for a while and will be closed soon. Comment to keep it open.
+          stale-pr-message: This pull request has had no activity for a while and will be closed soon. Comment or push to keep it open.
+
+  runs:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          retain_days: ${{ inputs.retain-days }}
+          keep_minimum_runs: ${{ inputs.keep-minimum-runs }}

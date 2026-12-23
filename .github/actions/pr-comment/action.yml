@@ -1,0 +1,19 @@
+name: Comment on the PR
+description: Keep one comment per key on the pull request, updated in place. Needs pull-requests write.
+inputs:
+  key:
+    description: Identifies the comment. Lowercase letters, digits and dashes.
+    required: true
+  body:
+    description: Markdown
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        KEY: ${{ inputs.key }}
+        BODY: ${{ inputs.body }}
+        PR: ${{ github.event.pull_request.number }}
+      run: '"$GITHUB_ACTION_PATH/comment.sh"'

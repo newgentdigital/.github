@@ -61,7 +61,20 @@
       "matchManagers": ["github-actions"]
     },
     {
-      "description": "Dev-tool patches merge themselves once the checks pass.",
+      "description": "Only tools that check code merge themselves: none of them builds, deploys, handles credentials or runs an install script.",
+      "matchPackageNames": [
+        "@astrojs/check",
+        "@axe-core/**",
+        "@playwright/test",
+        "@types/**",
+        "axe-core",
+        "happy-dom",
+        "oxfmt",
+        "oxlint",
+        "oxlint-tsgolint",
+        "svelte-check",
+        "typescript"
+      ],
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "pin", "digest"],
       "automerge": true

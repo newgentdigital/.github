@@ -183,7 +183,7 @@ jobs:
 
 ### preview
 
-Runs `cf previews deploy`, which also builds the site. The project needs `cf` and a committed `cloudflare.config.ts`. Previews have their own variables and secrets, never production's. `WEB_BASE_ENV` is `preview` during the build.
+Builds the site and deploys it with `cf previews deploy`. The build has no Cloudflare credentials: they exist only in a second job, which runs nothing from the project. The project needs `cf` and a committed `cloudflare.config.ts`. Previews have their own variables and secrets, never production's. `WEB_BASE_ENV` is `preview` during the build.
 
 Input: `prepare-command`, which runs before the build. Output: `url`.
 
@@ -305,7 +305,7 @@ jobs:
 Astro sites extend `github>newgentdigital/.github:astro` instead. It adds one rule: TypeScript stays below 7, which `astro check` doesn't support yet.
 
 - Updates come on Monday mornings, grouped by tool, once a version is three days old. Security fixes don't wait.
-- Patches of dev dependencies merge themselves when the checks pass. Everything else waits for a review.
+- Patches of linters, formatters, type checkers and test tools merge themselves when the checks pass. Everything else waits for a review, above all what builds, deploys or runs install scripts.
 - Updates of Newgent packages and of these workflows share one pull request.
 - The images `mcr.microsoft.com/playwright` and `oven/bun` follow `@playwright/test` and `packageManager`, in the same pull request. Write them with a version and without a digest, such as `oven/bun:1.5.0`.
 

@@ -1,0 +1,37 @@
+name: Deploy a preview
+description: >-
+  Deploy a build from build-preview. Runs nothing from the project: cf comes from the lockfile next to
+  this file, and no install scripts run. Use it in a job of its own.
+inputs:
+  artifact-id:
+    description: The output of build-preview
+    required: true
+  name:
+    description: Name of the preview
+    required: true
+  api-token:
+    description: Cloudflare API token
+    required: true
+  account-id:
+    description: Cloudflare account
+    required: true
+outputs:
+  url:
+    description: URL of the preview, empty when the Worker has preview URLs off
+    value: ${{ steps.deploy.outputs.url }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        artifact-ids: ${{ inputs.artifact-id }}
+        path: ${{ runner.temp }}/preview/.cloudflare/output
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/install.sh"'
+    - id: deploy
+      shell: bash
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.account-id }}
+        NAME: ${{ inputs.name }}
+      run: '"$GITHUB_ACTION_PATH/deploy.sh"'

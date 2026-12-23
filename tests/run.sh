@@ -126,6 +126,34 @@ check "comment: update" 0 "-X PATCH repos/o/r/issues/comments/11" comment $'11\n
 check "comment: key of a subdirectory" 0 "<!-- newgent-ci:preview-apps/web -->" comment "" preview-apps/web
 check "comment: bad key" 1 "Invalid comment key" comment "" 'a"b'
 
+# build-preview, with a stubbed bunx that writes the build
+cat > "$stubs/bunx" <<'STUB'
+#!/usr/bin/env bash
+mkdir -p .cloudflare/output/v1
+echo "{\"buildContext\":{\"isPreview\":$STUB_PREVIEW}}" > .cloudflare/output/v1/config.json
+STUB
+chmod +x "$stubs/bunx"
+site="$tmp/site"
+mkdir "$site"
+build() { PATH="$stubs:$PATH" STUB_PREVIEW="$1" in_dir "$site" "$actions/build-preview/build.sh"; }
+check "build: no config" 1 "cloudflare.config.ts is missing" build true
+touch "$site/cloudflare.config.ts"
+check "build: preview" 0 "" build true
+check "build: not a preview" 1 "didn't make a preview build" build false
+
+# deploy-preview, with a stubbed cf
+mkdir -p "$tmp/preview" "$tmp/cf/node_modules/.bin"
+cat > "$tmp/cf/node_modules/.bin/cf" <<'STUB'
+#!/usr/bin/env bash
+echo "args: $*" >&2
+echo "$STUB_RESULT"
+STUB
+chmod +x "$tmp/cf/node_modules/.bin/cf"
+deploy() { : > "$tmp/output"; RUNNER_TEMP="$tmp" GITHUB_OUTPUT="$tmp/output" NAME=pr-7 STUB_RESULT="$1" "$actions/deploy-preview/deploy.sh" && cat "$tmp/output"; }
+check "deploy: only the finished build" 0 "args: previews deploy --prebuilt --preview-name pr-7" deploy "{}"
+check "deploy: url" 0 "url=https://pr-7-worker.example.workers.dev" deploy '{"preview_urls":["https://pr-7-worker.example.workers.dev"]}'
+check "deploy: strange url" 1 "Unexpected preview URL" deploy '{"preview_urls":["https://x.dev)\n@everyone"]}'
+
 # workflows: a caller can tell its calls apart, and no command makes the group too long
 group() { sed -n "s/^  group: //p" "$root/.github/workflows/$1.yml"; }
 for name in bun-ci browser-tests crawl coverage; do

@@ -111,3 +111,51 @@ jobs:
           test -f artifacts/coverage-again/lcov.info
           test "$(find artifacts/playwright* -name one.txt | wc -l)" = 1
           test "$(find artifacts/playwright* -name two.txt | wc -l)" = 1
+
+  # preview.yml without the real credentials: a wrong token has to be the only thing that stops it.
+  preview-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.build.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-bun
+        with:
+          working-directory: tests/worker
+      - id: build
+        uses: $/.github/actions/build-preview
+        with:
+          working-directory: tests/worker
+
+  preview-deploy:
+    needs: preview-build
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - id: deploy
+        continue-on-error: true
+        uses: $/.github/actions/deploy-preview
+        with:
+          artifact-id: ${{ needs.preview-build.outputs.artifact-id }}
+          name: self-ci
+          api-token: not-a-token
+          account-id: "00000000000000000000000000000000"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cloudflare refused the token, not cf the build
+        env:
+          CLOUDFLARE_API_TOKEN: not-a-token
+          CLOUDFLARE_ACCOUNT_ID: "00000000000000000000000000000000"
+          NAME: self-ci
+        run: |
+          out="$(.github/actions/deploy-preview/deploy.sh 2>&1)" || true
+          echo "$out"
+          [[ "$out" == *'"kind":"api"'* ]]

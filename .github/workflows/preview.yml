@@ -14,7 +14,7 @@ on:
         type: string
         default: ""
       prepare-command:
-        description: Runs before the build, which `cf` starts itself
+        description: Runs before the build
         type: string
         default: ""
       timeout-minutes:
@@ -40,7 +40,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # The project's code and dependencies run here, so this job has no Cloudflare credentials.
+  build:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
@@ -51,7 +52,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      url: ${{ steps.deploy.outputs.url }}
+      artifact-id: ${{ steps.build.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,25 +68,29 @@ jobs:
         env:
           CMD: ${{ inputs.prepare-command }}
         run: bash -euo pipefail -c "$CMD"
-      - name: Build and deploy
-        id: deploy
-        env:
-          WEB_BASE_ENV: preview
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NAME: pr-${{ github.event.pull_request.number }}
-        run: |
-          # Without this file cf sets the project up by itself in CI.
-          if [ ! -f cloudflare.config.ts ]; then
-            echo "::error::cloudflare.config.ts is missing."
-            exit 1
-          fi
-          # The result is JSON on stdout. Build logs go to stderr.
-          bunx --no-install cf previews deploy --preview-name "$NAME" > "$RUNNER_TEMP/preview.json"
-          url="$(jq -r '.preview_urls[0] // empty' "$RUNNER_TEMP/preview.json")"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - id: build
+        uses: $/.github/actions/build-preview
+        with:
+          working-directory: ${{ inputs.working-directory }}
 
-  # A separate job, so the build never runs next to a token that can write to the pull request.
+  # A new runner, without a checkout: nothing the build left behind can reach the credentials.
+  deploy:
+    needs: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - id: deploy
+        uses: $/.github/actions/deploy-preview
+        with:
+          artifact-id: ${{ needs.build.outputs.artifact-id }}
+          name: pr-${{ github.event.pull_request.number }}
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # A separate job, so the deploy has no token that can write to the pull request.
   comment:
     needs: deploy
     runs-on: ubuntu-slim

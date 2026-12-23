@@ -35,8 +35,9 @@ on:
 
 permissions: {}
 
+# The inputs are in the group so that several calls in one workflow don't cancel each other.
 concurrency:
-  group: preview-${{ github.workflow }}-${{ inputs.working-directory }}-${{ github.event.pull_request.number || github.run_id }}
+  group: preview-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
   cancel-in-progress: true
 
 jobs:
@@ -95,8 +96,8 @@ jobs:
     steps:
       - uses: $/.github/actions/pr-comment
         with:
-          key: preview
+          key: ${{ inputs.working-directory == '.' && 'preview' || format('preview-{0}', inputs.working-directory) }}
           body: |
-            Preview: ${{ needs.deploy.outputs.url || 'deployed, but without a URL. Turn on preview URLs for the Worker.' }}
+            Preview${{ inputs.working-directory != '.' && format(' of `{0}`', inputs.working-directory) || '' }}: ${{ needs.deploy.outputs.url || 'deployed, but without a URL. Turn on preview URLs for the Worker.' }}
 
             Commit ${{ github.event.pull_request.head.sha }}

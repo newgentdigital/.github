@@ -123,6 +123,13 @@ chmod +x "$stubs/gh"
 comment() { PATH="$stubs:$PATH" STUB_IDS="$1" GITHUB_REPOSITORY=o/r PR=7 KEY="$2" BODY=hello "$actions/pr-comment/comment.sh"; }
 check "comment: first" 0 "-X POST repos/o/r/issues/7/comments" comment "" preview
 check "comment: update" 0 "-X PATCH repos/o/r/issues/comments/11" comment $'11\n12' preview
+check "comment: key of a subdirectory" 0 "<!-- newgent-ci:preview-apps/web -->" comment "" preview-apps/web
 check "comment: bad key" 1 "Invalid comment key" comment "" 'a"b'
+
+# workflows: calls that cancel each other must be told apart by their inputs
+for file in "$root"/.github/workflows/*.yml; do
+  grep -q "^  workflow_call:" "$file" && grep -q "cancel-in-progress: true" "$file" || continue
+  check "group: ${file##*/}" 0 "" grep -qE "^  group: .*toJSON\(inputs\)" "$file"
+done
 
 exit "$failed"

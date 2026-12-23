@@ -23,11 +23,11 @@ on:
         type: string
         default: bun run test:e2e
       browsers:
-        description: Space-separated Playwright browsers
+        description: Space-separated for one job with all of them, or a JSON array for one job per browser. Those jobs run the Playwright project with the browser's name.
         type: string
         default: chromium
       shards:
-        description: Number of parallel jobs, 1 to 6
+        description: Number of jobs to split the tests over, 1 to 6. With one job per browser, each browser gets this many.
         type: number
         default: 1
       results-path:
@@ -44,12 +44,14 @@ on:
 
 permissions: {}
 
+# The inputs are in the group so that several calls in one workflow don't cancel each other.
 concurrency:
-  group: browser-tests-${{ github.workflow }}-${{ inputs.working-directory }}-${{ inputs.test-command }}-${{ github.event.pull_request.number || github.run_id }}
+  group: browser-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}-${{ toJSON(inputs) }}
   cancel-in-progress: true
 
 jobs:
   test:
+    name: test (${{ startsWith(inputs.browsers, '[') && format('{0}, ', matrix.browsers) || '' }}${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
     defaults:
@@ -61,6 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        browsers: ${{ fromJSON(startsWith(inputs.browsers, '[') && inputs.browsers || format('["{0}"]', inputs.browsers)) }}
         shard: ${{ fromJSON('[[],[1],[1,2],[1,2,3],[1,2,3,4],[1,2,3,4,5],[1,2,3,4,5,6]]')[inputs.shards] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +78,7 @@ jobs:
           git-token: ${{ secrets.git-token }}
       - uses: $/.github/actions/setup-playwright
         with:
-          browsers: ${{ inputs.browsers }}
+          browsers: ${{ matrix.browsers }}
           working-directory: ${{ inputs.working-directory }}
       - name: Prepare
         if: inputs.prepare-command != ''
@@ -86,15 +89,16 @@ jobs:
         id: test
         env:
           CMD: ${{ inputs.test-command }}
+          PROJECT: ${{ startsWith(inputs.browsers, '[') && matrix.browsers || '' }}
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ inputs.shards }}
-        run: bash -euo pipefail -c "$CMD --shard=$SHARD/$SHARDS"
+        run: |
+          args=(--shard="$SHARD/$SHARDS")
+          if [ -n "$PROJECT" ]; then args+=(--project="$PROJECT"); fi
+          bash -euo pipefail -c "$CMD \"\$@\"" test "${args[@]}"
       - name: Keep the traces
         if: ${{ failure() && steps.test.outcome == 'failure' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: $/.github/actions/keep-traces
         with:
-          name: playwright-${{ strategy.job-index }}
+          name: ${{ matrix.browsers }} ${{ matrix.shard }}
           path: ${{ inputs.working-directory }}/${{ inputs.results-path }}
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 7

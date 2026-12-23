@@ -2,7 +2,7 @@ name: Comment on the PR
 description: Keep one comment per key on the pull request, updated in place. Needs pull-requests write.
 inputs:
   key:
-    description: Identifies the comment. Lowercase letters, digits and dashes.
+    description: Identifies the comment. Letters, digits and . _ - / only.
     required: true
   body:
     description: Markdown

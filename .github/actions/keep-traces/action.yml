@@ -1,0 +1,19 @@
+name: Keep Playwright traces
+description: Upload the test results under a name no other job in the run has.
+inputs:
+  name:
+    description: Says which tests they are from, for example "chromium 1"
+    required: true
+  path:
+    description: Playwright's output directory
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        # Several calls can have the same browsers and shards, so the job's own id ends the name.
+        name: playwright ${{ inputs.name }} ${{ job.check_run_id }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ignore
+        retention-days: 7

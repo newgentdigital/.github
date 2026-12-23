@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The shared preset for Astro sites.",
+  "extends": ["github>newgentdigital/.github"],
+  "packageRules": [
+    {
+      "description": "astro check doesn't support TypeScript 7.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    }
+  ]
+}

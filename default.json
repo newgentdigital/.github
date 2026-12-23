@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset. Use github>newgentdigital/.github, or github>newgentdigital/.github:astro for Astro sites.",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(chore)",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "timezone": "Europe/Stockholm",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 5,
+  "rangeStrategy": "bump",
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"]
+  },
+  "packageRules": [
+    {
+      "groupName": "astro",
+      "matchPackageNames": ["astro", "@astrojs/**"]
+    },
+    {
+      "groupName": "svelte",
+      "matchPackageNames": ["svelte", "svelte-check", "@sveltejs/**"]
+    },
+    {
+      "groupName": "tailwind",
+      "matchPackageNames": ["tailwindcss", "@tailwindcss/**"]
+    },
+    {
+      "groupName": "oxc",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint", "oxfmt"]
+    },
+    {
+      "groupName": "cloudflare",
+      "matchPackageNames": ["cf", "wrangler", "@cloudflare/**"]
+    },
+    {
+      "groupName": "playwright",
+      "matchPackageNames": ["@playwright/**", "playwright", "playwright-core"]
+    },
+    {
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"]
+    },
+    {
+      "description": "Dev-tool patches merge themselves once the checks pass.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Our own packages and shared workflows need no waiting period. Keep this last, so its group wins.",
+      "groupName": "newgent",
+      "matchPackageNames": ["@newgentdigital/**", "newgentdigital/**", "newgentdigital/.github"],
+      "minimumReleaseAge": null
+    }
+  ]
+}

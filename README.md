@@ -329,3 +329,6 @@ closed-source project. If you distribute it, you must keep the MPL-covered files
 including your changes to them, under the MPL, make their source available and
 keep the license notices. You may not use our names or trademarks under this
 license. It comes without warranty.
+
+Versions published earlier under AGPL-3.0 stay available under that
+license to anyone who received them.

@@ -318,3 +318,17 @@ Set `baseBranchPatterns` in the repository if updates should go to another branc
 - Pass inputs to scripts through `env`. Never put `${{ }}` in a `run`.
 - Pin actions to a commit with the version in a comment, and binaries to a SHA-256 through the `install-tool` action.
 - Title a pull request `fix` or `feat` when callers should get the change, with `!` when they have to adapt. Other types make no release.
+
+## License
+
+[Mozilla Public License 2.0](LICENSE). Copyright 2025-2026 Newgent AB
+(https://newgent.digital).
+
+You may use, change and share this code, also commercially and as part of a
+closed-source project. If you distribute it, you must keep the MPL-covered files,
+including your changes to them, under the MPL, make their source available and
+keep the license notices. You may not use our names or trademarks under this
+license. It comes without warranty.
+
+Versions published earlier under AGPL-3.0 stay available under that
+license to anyone who received them.

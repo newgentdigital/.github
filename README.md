@@ -321,7 +321,7 @@ Set `baseBranchPatterns` in the repository if updates should go to another branc
 
 ## License
 
-[Mozilla Public License 2.0](LICENSE). Copyright 2025-2026 Newgent AB
+[Mozilla Public License 2.0](LICENSE.md). Copyright 2025-2026 Newgent AB
 (https://newgent.digital).
 
 You may use, change and share this code, also commercially and as part of a
